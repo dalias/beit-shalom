@@ -1,28 +1,46 @@
-# wix integration
+# === Dependencies ===
+node_modules/
+.pnp
+.pnp.js
+
+# === Build output / generated artifacts ===
+dist/
+.astro/
+.output/
+.vercel/
+.netlify/
+build/
+
+# === Wix integration (generated / linked) ===
 .wix/
 
-# build output
-dist/
+# === Environment / secrets ===
+# Never commit any env file — they hold the Wix client id/secret and other keys.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
 
-# generated types
-.astro/
-
-# dependencies
-node_modules/
-
-# logs
+# === Logs ===
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+logs/
 
-# environment variables
-.env
-.env.production
-.env.local
-
-# macOS-specific files
+# === OS / editor junk ===
 .DS_Store
-
-# jetbrains setting folder
+.DS_Store?
+._*
+Thumbs.db
 .idea/
+*.swp
+
+# === Misc caches ===
+.cache/
+.temp/
+.tmp/
+coverage/

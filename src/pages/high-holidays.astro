@@ -1,0 +1,127 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { IMAGES } from "../lib/images";
+import { money } from "../lib/wix";
+import { wixEventsV2, orders } from "@wix/events";
+import EventRegistration from "../components/EventRegistration.tsx";
+
+// Read upcoming events (flat query), then narrow to the High Holiday services.
+let events: any[] = [];
+try {
+  const res = await wixEventsV2.queryEvents(
+    {
+      filter: { status: { $in: ["UPCOMING", "STARTED"] } },
+      sort: [{ fieldName: "dateAndTimeSettings.startDate", order: "ASC" }],
+      paging: { limit: 100 },
+    },
+    { fields: ["DETAILS", "TEXTS", "REGISTRATION"] }
+  );
+  events = res?.events ?? [];
+} catch (e) {
+  events = [];
+}
+
+const hhMatch = /rosh hashanah|yom kippur/i;
+const highHolidayEvents = events.filter((ev) => hhMatch.test(ev?.title ?? ""));
+
+// For each service, fetch its ticket tiers (visitor-public read; guarded per event).
+const hhEvents: { event: any; tiers: any[] }[] = [];
+for (const event of highHolidayEvents) {
+  let tiers: any[] = [];
+  try {
+    const tRes = await orders.queryAvailableTickets({ filter: { eventId: event._id }, limit: 20 });
+    const defs = tRes?.definitions ?? [];
+    tiers = defs.map((d: any) => ({
+      id: d._id,
+      name: d.name,
+      description: d.description,
+      price: d.price?.value,
+      currency: d.price?.currency,
+      free: !!d.free,
+      onSale: d.saleStatus === "SALE_STARTED",
+      formattedPrice: money(d.price?.value, "USD"),
+    }));
+  } catch (e) {
+    tiers = [];
+  }
+  hhEvents.push({ event, tiers });
+}
+
+function dateOf(ev: any) {
+  return ev?.dateAndTimeSettings?.formatted?.dateAndTime ?? "";
+}
+function descOf(ev: any) {
+  return ev?.shortDescription ?? ev?.description ?? "";
+}
+---
+<Layout
+  title="High Holiday Tickets · Beit Shalom"
+  description="Reserve seats for Rosh Hashanah and Yom Kippur at Congregation Beit Shalom. Guest and non-member seating for the High Holidays."
+>
+  <section class="pagehead">
+    <div class="pagehead__bg" style={`background-image:url('${IMAGES.highHoliday}')`}></div>
+    <div class="pagehead__scrim"></div>
+    <div class="wrap pagehead__inner">
+      <p class="eyebrow" style="color:var(--gold-2)">High Holidays 5787</p>
+      <h1>High Holiday Tickets</h1>
+      <p class="pagehead__lead">Reserved seating for Rosh Hashanah and Yom Kippur. Join us as we
+        gather to pray, reflect, and welcome the new year together.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="notice notice--info">
+        <strong>Members are seated automatically</strong> as part of membership — no ticket needed.
+        This page is for guests and non-members who wish to reserve seats.
+        <a href="/membership">Learn about membership →</a>
+      </div>
+
+      {hhEvents.length > 0 ? (
+        <div class="services mt-2">
+          {hhEvents.map((h) => (
+            <div class="service">
+              <div class="service__info">
+                <h2 class="mb-0">{h.event.title}</h2>
+                {dateOf(h.event) && <p class="service__date">{dateOf(h.event)}</p>}
+                {descOf(h.event) && <p class="lead">{descOf(h.event)}</p>}
+              </div>
+              <div class="service__reg">
+                <EventRegistration
+                  client:only="react"
+                  eventId={h.event._id}
+                  eventSlug={h.event.slug}
+                  type="TICKETING"
+                  tiers={h.tiers}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div class="center mt-2">
+          <p class="lead">Our High Holiday schedule and guest seating will be posted here soon.
+            Please check back, or explore what else is happening at Beit Shalom.</p>
+          <a class="btn btn--primary mt-1" href="/events">See all events</a>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <style>
+    .pagehead { position: relative; color: #fff; }
+    .pagehead__bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+    .pagehead__scrim { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(15,22,48,.9), rgba(15,22,48,.55)); }
+    .pagehead__inner { position: relative; padding: 84px 22px 74px; max-width: 720px; }
+    .pagehead h1 { color: #fff; }
+    .pagehead__lead { color: #e6e9f3; font-size: 1.12rem; }
+
+    .notice a { color: var(--navy); font-weight: 600; margin-left: 6px; white-space: nowrap; }
+
+    .services { display: grid; gap: 28px; }
+    .service { display: grid; grid-template-columns: 1.1fr .9fr; gap: 32px; align-items: start;
+      background:#fff; border:1px solid var(--line); border-radius: var(--radius); padding: 30px; box-shadow: var(--shadow-sm); }
+    .service__date { color: var(--gold); font-weight: 700; letter-spacing: .02em; margin: 6px 0 14px; }
+    @media (max-width: 760px) { .service { grid-template-columns: 1fr; gap: 22px; } }
+  </style>
+</Layout>

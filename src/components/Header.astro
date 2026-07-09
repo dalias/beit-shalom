@@ -1,0 +1,81 @@
+---
+import { members } from "@wix/members";
+
+let loggedIn = false;
+try {
+  const res = await members.getCurrentMember({ fieldsets: ["FULL"] });
+  loggedIn = !!res?.member;
+} catch {
+  loggedIn = false;
+}
+
+const nav = [
+  { href: "/membership", label: "Membership" },
+  { href: "/events", label: "Events" },
+  { href: "/high-holidays", label: "High Holidays" },
+  { href: "/lifecycle", label: "Lifecycle" },
+  { href: "/hall", label: "Hall Rental" },
+  { href: "/give", label: "Ways to Give" },
+  { href: "/shop", label: "Gift Shop" },
+];
+const path = Astro.url.pathname;
+---
+<header class="site-header">
+  <div class="wrap hdr">
+    <a href="/" class="brand" aria-label="Beit Shalom home">
+      <span class="brand__mark" aria-hidden="true">✡</span>
+      <span class="brand__txt">
+        <strong>Beit Shalom</strong>
+        <small>Albany, New York</small>
+      </span>
+    </a>
+
+    <input type="checkbox" id="navToggle" class="nav-toggle" />
+    <label for="navToggle" class="nav-burger" aria-label="Menu"><span></span></label>
+
+    <nav class="nav">
+      {nav.map((n) => (
+        <a href={n.href} class={path.startsWith(n.href) ? "active" : ""}>{n.label}</a>
+      ))}
+      {loggedIn ? (
+        <a href="/account" class="nav-cta">My Account</a>
+      ) : (
+        <a href="/api/auth/login?returnUrl=/account" class="nav-cta">Log In</a>
+      )}
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(250, 246, 238, .92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .hdr { display: flex; align-items: center; justify-content: space-between; min-height: 72px; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand__mark { font-size: 1.7rem; color: var(--gold); line-height: 1; }
+  .brand__txt { display: flex; flex-direction: column; line-height: 1.05; }
+  .brand__txt strong { font-family: var(--serif); font-size: 1.32rem; color: var(--navy); }
+  .brand__txt small { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .nav { display: flex; align-items: center; gap: 20px; }
+  .nav a { font-size: .93rem; font-weight: 600; color: var(--navy); white-space: nowrap; }
+  .nav a:hover, .nav a.active { color: var(--gold); }
+  .nav-cta { background: var(--navy); color: #fff !important; padding: 9px 16px; border-radius: 999px; }
+  .nav-cta:hover { background: var(--gold); }
+  .nav-toggle, .nav-burger { display: none; }
+  @media (max-width: 940px) {
+    .nav-burger { display: inline-block; cursor: pointer; padding: 10px; }
+    .nav-burger span, .nav-burger span::before, .nav-burger span::after {
+      content: ""; display: block; width: 24px; height: 2px; background: var(--navy); position: relative;
+    }
+    .nav-burger span::before { position: absolute; top: -7px; } .nav-burger span::after { position: absolute; top: 7px; }
+    .nav {
+      display: none; position: absolute; top: 72px; left: 0; right: 0; flex-direction: column;
+      align-items: flex-start; gap: 4px; background: var(--cream); padding: 14px 22px 22px;
+      border-bottom: 1px solid var(--line); box-shadow: var(--shadow);
+    }
+    .nav a { padding: 8px 0; width: 100%; }
+    .nav-toggle:checked ~ .nav { display: flex; }
+  }
+</style>

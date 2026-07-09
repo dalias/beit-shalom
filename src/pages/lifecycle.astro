@@ -1,0 +1,128 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { IMAGES } from "../lib/images";
+import { members } from "@wix/members";
+import FormEmbed from "../components/FormEmbed.tsx";
+
+let me: any = null;
+try {
+  const r = await members.getCurrentMember({ fieldsets: ["FULL"] });
+  me = r?.member ?? null;
+} catch {
+  me = null;
+}
+if (!me) return Astro.redirect("/api/auth/login?returnUrl=/lifecycle");
+
+const memberName = me.profile?.nickname ?? me.loginEmail;
+
+const fields = [
+  { target: "full_name", label: "Full Name", required: true },
+  { target: "email", label: "Email", type: "email", required: true },
+  { target: "phone", label: "Phone", type: "tel" },
+  {
+    target: "event_type",
+    label: "Type of Celebration",
+    type: "select",
+    options: ["Bar Mitzvah", "Bat Mitzvah", "Wedding", "Baby Naming", "Other"],
+  },
+  { target: "preferred_date", label: "Preferred / Approximate Date" },
+  { target: "details", label: "Tell us about your simcha", type: "textarea" },
+] as const;
+---
+<Layout
+  title="Lifecycle Events · Beit Shalom"
+  description="B'nai mitzvah, weddings, and sacred milestones at Congregation Beit Shalom. Begin planning your simcha with our clergy."
+>
+  <section class="pagehead">
+    <div class="pagehead__bg" style={`background-image:url('${IMAGES.lifecycle}')`}></div>
+    <div class="pagehead__scrim"></div>
+    <div class="wrap pagehead__inner">
+      <p class="eyebrow" style="color:var(--gold-2)">For Our Members</p>
+      <h1>Lifecycle Events</h1>
+      <p class="pagehead__lead">From a child called to the Torah as b'nai mitzvah to standing together
+        under the chuppah — our clergy walk with you through life's most sacred moments.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <p class="lead mb-0">Welcome, <strong>{memberName}</strong>. We're honored to help you mark
+        the milestones of your family's life here at Beit Shalom.</p>
+    </div>
+  </section>
+
+  <section class="section section--cream2">
+    <div class="wrap">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card__body">
+            <p class="eyebrow">A Child of the Commandment</p>
+            <h2>Bar &amp; Bat Mitzvah</h2>
+            <p>Becoming b'nai mitzvah is a joyous rite of passage — the moment a young person takes
+              their place as a full member of our community. In the years leading up to the day, our
+              clergy and educators guide each student through Hebrew, Torah and Haftarah chanting,
+              and a d'var Torah that is truly their own.</p>
+            <p>On the bimah, surrounded by family and congregation, your child leads prayer and reads
+              from the Torah for the first time — a celebration we prepare for together, at your pace,
+              and centered on their growth.</p>
+            <div class="notice notice--info mb-0">Most families begin conversations with clergy about
+              12–18 months before the anticipated date to reserve a Shabbat and set the learning plan.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__body">
+            <p class="eyebrow">Under the Chuppah</p>
+            <h2>Weddings</h2>
+            <p>A Jewish wedding weaves together ancient tradition and your own love story. Our clergy
+              meet with every couple to prepare not only for the ceremony — the ketubah, the sheva
+              b'rachot, the breaking of the glass — but for the marriage itself, through warm and
+              honest conversation.</p>
+            <p>Whether you envision an intimate ceremony or a grand celebration in our simcha hall,
+              we help craft a wedding that is authentically yours while rooted in the beauty of our
+              tradition.</p>
+            <div class="notice notice--info mb-0">Please reach out to clergy early — dates,
+              especially in spring and fall, fill quickly, and pre-marital meetings are part of every
+              couple's preparation.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap narrow">
+      <div class="center">
+        <p class="eyebrow">Begin the Conversation</p>
+        <h2>Lifecycle Inquiry</h2>
+        <p class="lead">Tell us about the celebration you're planning and our clergy office will
+          reach out to schedule a planning consultation.</p>
+      </div>
+      <div class="form-card mt-2">
+        <FormEmbed
+          client:load
+          formId="d7912f51-98b6-41db-9939-dda0c8f894f9"
+          fields={fields as any}
+          submitLabel="Submit Inquiry"
+          successMessage="Thank you! Our clergy office will reach out to schedule your consultation."
+        />
+      </div>
+      <p class="center mt-2" style="color:var(--muted);font-size:.92rem">
+        After you submit, our office will follow up personally to schedule a planning consultation
+        with clergy.
+      </p>
+    </div>
+  </section>
+
+  <style>
+    .pagehead { position: relative; color: #fff; }
+    .pagehead__bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+    .pagehead__scrim { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(15,22,48,.9), rgba(15,22,48,.55)); }
+    .pagehead__inner { position: relative; padding: 84px 22px 74px; max-width: 720px; }
+    .pagehead h1 { color: #fff; }
+    .pagehead__lead { color: #e6e9f3; font-size: 1.12rem; }
+
+    .narrow { max-width: 680px; }
+    .form-card { background:#fff; border:1px solid var(--line); border-radius: var(--radius); padding: 30px; box-shadow: var(--shadow-sm); }
+  </style>
+</Layout>

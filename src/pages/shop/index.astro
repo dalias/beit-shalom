@@ -1,0 +1,63 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { IMAGES } from "../../lib/images";
+import { imgSrc, money } from "../../lib/wix";
+import { productsV3 } from "@wix/stores";
+import { GIFT_SHOP_IDS } from "../../lib/catalog";
+import Storefront from "../../components/Storefront.tsx";
+
+let products: any[] = [];
+try {
+  const { items } = await productsV3.queryProducts().limit(100).find();
+  products = (items ?? [])
+    .filter((p: any) => GIFT_SHOP_IDS.has(p._id))
+    .map((p: any) => ({
+    id: p._id,
+    name: p.name,
+    slug: p.slug,
+    price: money(p.actualPriceRange?.minValue?.amount, "USD"),
+    description: p.plainDescription || "",
+    image: imgSrc(p.media?.main, 600, 450),
+  }));
+} catch (e) {
+  products = [];
+}
+---
+<Layout title="Gift Shop · Beit Shalom" description="The Beit Shalom Gift Shop — Judaica, holiday items, and books. All proceeds support the congregation.">
+  <section class="pagehead">
+    <div class="pagehead__bg" style={`background-image:url('${IMAGES.shop}')`}></div>
+    <div class="pagehead__scrim"></div>
+    <div class="wrap pagehead__inner">
+      <p class="eyebrow" style="color:var(--gold-2)">Judaica Gift Shop</p>
+      <h1>The Beit Shalom Gift Shop</h1>
+      <p class="pagehead__lead">Beautiful Judaica for your home and table, holiday essentials for the
+        festivals through the year, and a thoughtfully chosen shelf of books for every age. Each
+        purchase is a mitzvah that helps sustain our congregation.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <Storefront
+        client:load
+        products={products}
+        addLabel="Add to cart"
+        accent="gold"
+        emptyText="Our shelves are being restocked — please check back soon."
+      />
+      <p class="center mt-2" style="color:var(--muted);font-size:.9rem;max-width:60ch;margin-left:auto;margin-right:auto">
+        All proceeds from the Gift Shop directly support the programs, worship, and community life
+        of Congregation Beit Shalom. Thank you for your support.
+      </p>
+    </div>
+  </section>
+
+  <style>
+    .pagehead { position: relative; color: #fff; }
+    .pagehead__bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+    .pagehead__scrim { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(15,22,48,.9), rgba(15,22,48,.55)); }
+    .pagehead__inner { position: relative; padding: 84px 22px 74px; max-width: 720px; }
+    .pagehead h1 { color: #fff; }
+    .pagehead__lead { color: #e6e9f3; font-size: 1.12rem; }
+  </style>
+</Layout>

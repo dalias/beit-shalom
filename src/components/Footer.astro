@@ -1,0 +1,55 @@
+---
+const year = 2026;
+---
+<footer class="site-footer">
+  <div class="wrap ft">
+    <div class="ft__col">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">✡</span>
+        <strong>Beit Shalom</strong>
+      </div>
+      <p class="ft__p">A warm, egalitarian congregation in Albany, New York — a home for prayer,
+        learning, lifecycle, and community.</p>
+    </div>
+    <div class="ft__col">
+      <h4>Visit</h4>
+      <p class="ft__p">420 Whitehall Road<br/>Albany, NY 12208<br/>(518) 555-0170<br/>shalom@beitshalomalbany.org</p>
+    </div>
+    <div class="ft__col">
+      <h4>Explore</h4>
+      <ul>
+        <li><a href="/membership">Become a Member</a></li>
+        <li><a href="/events">Events &amp; Registration</a></li>
+        <li><a href="/high-holidays">High Holiday Tickets</a></li>
+        <li><a href="/hall">Rent Our Hall</a></li>
+      </ul>
+    </div>
+    <div class="ft__col">
+      <h4>Give &amp; Shop</h4>
+      <ul>
+        <li><a href="/give">Ways to Give</a></li>
+        <li><a href="/give#yahrzeit">Memorial Wall Plaque</a></li>
+        <li><a href="/shop">Judaica Gift Shop</a></li>
+        <li><a href="/lifecycle">Lifecycle Events</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="ft__bar"><div class="wrap">© {year} Congregation Beit Shalom · Albany, NY. All rights reserved.</div></div>
+</footer>
+
+<style>
+  .site-footer { background: var(--navy); color: #cdd4e8; margin-top: 40px; }
+  .ft { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 30px; padding: 56px 22px 40px; }
+  @media (max-width: 820px){ .ft{ grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px){ .ft{ grid-template-columns: 1fr; } }
+  .ft h4 { color: #fff; margin-bottom: .7em; font-size: 1rem; }
+  .ft__p { color: #b7c0da; font-size: .92rem; }
+  .ft__col ul { list-style: none; margin: 0; padding: 0; }
+  .ft__col li { margin-bottom: 8px; }
+  .ft__col a { color: #cdd4e8; font-size: .92rem; }
+  .ft__col a:hover { color: var(--gold-2); }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .brand__mark { color: var(--gold-2); font-size: 1.4rem; }
+  .brand strong { font-family: var(--serif); font-size: 1.3rem; color: #fff; }
+  .ft__bar { border-top: 1px solid rgba(255,255,255,.12); padding: 16px 0; font-size: .82rem; color: #9aa4c4; }
+</style>

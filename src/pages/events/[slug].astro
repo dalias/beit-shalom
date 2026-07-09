@@ -1,0 +1,125 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { imgSrc, money } from "../../lib/wix";
+import { wixEventsV2, orders } from "@wix/events";
+import EventRegistration from "../../components/EventRegistration.tsx";
+
+const slug = Astro.params.slug;
+
+// Read the event by slug (visitor-public). Guard so a missing event or a
+// failed read renders a friendly "not found" instead of a white screen.
+let event: any = null;
+try {
+  const res = await wixEventsV2.getEventBySlug(slug, {
+    fields: ["DETAILS", "TEXTS", "REGISTRATION", "URLS"],
+  });
+  event = res.event ?? null;
+} catch (e) {
+  event = null;
+}
+
+const isTicketing = event?.registration?.initialType === "TICKETING";
+
+// Ticketed events only — read available tiers (visitor-public). Guarded
+// separately so a tier hiccup doesn't take down the whole page.
+let tiers: {
+  id: string;
+  name: string;
+  description?: string;
+  price: string;
+  currency: string;
+  free: boolean;
+  onSale: boolean;
+  formattedPrice: string;
+}[] = [];
+if (event && isTicketing) {
+  try {
+    const res = await orders.queryAvailableTickets({
+      filter: { eventId: event._id },
+      limit: 20,
+    });
+    tiers = (res.definitions ?? []).map((t: any) => ({
+      id: t._id,
+      name: t.name,
+      description: t.description,
+      price: t.price?.value,
+      currency: t.price?.currency,
+      free: !!t.free,
+      onSale: t.saleStatus === "SALE_STARTED",
+      formattedPrice: money(t.price?.value, "USD"),
+    }));
+  } catch (e) {
+    tiers = [];
+  }
+}
+
+const imgUrl = event ? imgSrc(event.mainImage, 900, 600) : "";
+const dateStr = event?.dateAndTimeSettings?.formatted?.dateAndTime ?? "";
+const locName = event?.location?.name ?? "";
+const bodyText =
+  typeof event?.description === "string"
+    ? event.description
+    : typeof event?.detailedDescription === "string"
+    ? event.detailedDescription
+    : event?.shortDescription ?? "";
+---
+{event ? (
+  <Layout title={`${event.title} · Beit Shalom`} description={event.shortDescription || `Join us at Beit Shalom for ${event.title}.`}>
+    <section class="section">
+      <div class="wrap">
+        <p class="eyebrow"><a href="/events" class="crumb">← All events</a></p>
+        <div class="grid grid-2 ev-detail">
+          <div class="ev-main">
+            {imgUrl ? (
+              <img class="ev-hero" src={imgUrl} alt={event.title} />
+            ) : (
+              <div class="ev-hero imgfallback">✡</div>
+            )}
+            <h1 class="mt-2">{event.title}</h1>
+            <div class="ev-meta">
+              {dateStr && <p class="ev-meta__row"><span>🗓️</span> {dateStr}</p>}
+              {locName && <p class="ev-meta__row"><span>📍</span> {locName}</p>}
+            </div>
+            {bodyText && <p class="lead ev-body">{bodyText}</p>}
+          </div>
+
+          <aside class="ev-side">
+            <div class="ev-side__sticky">
+              <EventRegistration
+                client:only="react"
+                eventId={event._id}
+                eventSlug={event.slug}
+                type={event.registration.initialType}
+                tiers={tiers}
+              />
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <style>
+      .crumb { color: var(--muted); text-decoration: none; font-weight: 600; }
+      .crumb:hover { color: var(--gold); }
+      .ev-detail { align-items: start; gap: 40px; }
+      .ev-hero { width: 100%; height: 380px; object-fit: cover; border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+      .ev-hero.imgfallback { display:flex; align-items:center; justify-content:center; font-size:3.4rem; color:var(--gold); background:var(--cream-2); }
+      .ev-meta { margin: 12px 0 18px; }
+      .ev-meta__row { display:flex; align-items:center; gap:10px; margin:6px 0; color:var(--ink); font-weight:600; }
+      .ev-meta__row span { font-size:1.1rem; }
+      .ev-body { color: var(--ink); white-space: pre-line; }
+      .ev-side__sticky { position: sticky; top: 24px; }
+    </style>
+  </Layout>
+) : (
+  <Layout title="Event not found · Beit Shalom">
+    <section class="section">
+      <div class="wrap center">
+        <div class="notice notice--warn" style="max-width:60ch;margin:0 auto">
+          We couldn't find that event. It may have already taken place or been moved.
+        </div>
+        <p class="mt-2"><a class="btn btn--primary" href="/events">See all events</a></p>
+      </div>
+    </section>
+  </Layout>
+)}

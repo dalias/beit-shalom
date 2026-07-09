@@ -1,0 +1,76 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { imgSrc, money } from "../../lib/wix";
+import { productsV3 } from "@wix/stores";
+import Storefront from "../../components/Storefront.tsx";
+
+const slug = Astro.params.slug;
+
+let product: any = null;
+try {
+  const { items } = await productsV3.queryProducts().eq("slug", slug).limit(1).find();
+  product = items?.[0] ?? null;
+} catch (e) {
+  product = null;
+}
+
+const image = product ? imgSrc(product.media?.main, 800, 800) : "";
+const price = product ? money(product.actualPriceRange?.minValue?.amount, "USD") : "";
+---
+{product ? (
+  <Layout title={`${product.name} · Beit Shalom Gift Shop`} description={product.plainDescription || "A gift from the Beit Shalom Gift Shop."}>
+    <section class="section">
+      <div class="wrap">
+        <p class="mb-0"><a href="/shop" class="shop-back">&larr; Back to the Gift Shop</a></p>
+        <div class="grid grid-2 mt-2 detail">
+          <div class="detail__media">
+            {image ? (
+              <img src={image} alt={product.name} />
+            ) : (
+              <div class="imgfallback" style="min-height:340px;font-size:3rem">✡</div>
+            )}
+          </div>
+          <div class="detail__info">
+            <h1 class="mb-0">{product.name}</h1>
+            <p class="price" style="font-size:2rem;margin:10px 0 16px">{price}</p>
+            {product.plainDescription && (
+              <p class="lead" style="font-size:1.02rem">{product.plainDescription}</p>
+            )}
+            <div class="mt-2">
+              <Storefront
+                client:load
+                products={[{
+                  id: product._id,
+                  name: product.name,
+                  price: price,
+                  description: product.plainDescription || "",
+                  image: image,
+                }]}
+                addLabel="Add to cart"
+                accent="gold"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <style>
+      .detail { align-items: start; }
+      .detail__media img { width: 100%; border-radius: var(--radius); box-shadow: var(--shadow-sm); object-fit: cover; }
+      .shop-back { color: var(--muted); text-decoration: none; font-size: .92rem; }
+      .shop-back:hover { color: var(--navy); }
+    </style>
+  </Layout>
+) : (
+  <Layout title="Product not found · Beit Shalom Gift Shop">
+    <section class="section">
+      <div class="wrap center">
+        <p class="eyebrow">Gift Shop</p>
+        <h1>We couldn't find that item</h1>
+        <p class="lead">The item you're looking for may have sold out or moved.</p>
+        <p class="mt-2"><a href="/shop" class="btn btn--gold">Return to the Gift Shop</a></p>
+      </div>
+    </section>
+  </Layout>
+)}

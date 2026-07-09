@@ -1,0 +1,249 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { IMAGES } from "../lib/images";
+import { imgSrc } from "../lib/wix";
+import { items } from "@wix/data";
+import HallCalculator from "../components/HallCalculator.tsx";
+import FormEmbed from "../components/FormEmbed.tsx";
+
+// Photo gallery — guard every SSR read; default to [] on failure.
+let gallery: any[] = [];
+try {
+  const res = await items.query("HallGallery").ascending("sortOrder").limit(20).find();
+  gallery = res.items ?? [];
+} catch (e) {
+  gallery = [];
+}
+
+// Pricing packages — map to the HallCalculator prop shape.
+let packages: any[] = [];
+try {
+  const res = await items.query("HallPackages").ascending("standardRate").limit(20).find();
+  packages = (res.items ?? []).map((p: any) => ({
+    id: p._id,
+    packageName: p.packageName,
+    description: p.description,
+    standardRate: Number(p.standardRate),
+    memberRate: Number(p.memberRate),
+    capacity: Number(p.capacity),
+    includes: p.includes,
+  }));
+} catch (e) {
+  packages = [];
+}
+
+// Hero background: first gallery image if present, else the community image.
+const heroImg = (gallery.length && imgSrc(gallery[0].image, 1600, 900)) || IMAGES.community;
+
+// Build a representative (illustrative only) calendar grid for the current month.
+const now = new Date();
+const monthLabel = now.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+const firstWeekday = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
+const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+const todayDate = now.getDate();
+const calCells: (number | null)[] = [];
+for (let i = 0; i < firstWeekday; i++) calCells.push(null);
+for (let d = 1; d <= daysInMonth; d++) calCells.push(d);
+const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const inquiryFields = [
+  { target: "full_name", label: "Full Name", required: true },
+  { target: "email", label: "Email", type: "email" as const, required: true },
+  { target: "phone", label: "Phone", type: "tel" as const },
+  { target: "event_date", label: "Requested Event Date" },
+  { target: "estimated_guest_count", label: "Estimated Guest Count" },
+  { target: "message", label: "Tell us about your event", type: "textarea" as const },
+];
+---
+<Layout
+  title="Simcha & Events Hall · Beit Shalom"
+  description="Host your wedding, b'nai mitzvah, or simcha in the Beit Shalom events hall. View our gallery, estimate your cost, and request an available date."
+>
+  <section class="pagehead">
+    <div class="pagehead__bg" style={`background-image:url('${heroImg}')`}></div>
+    <div class="pagehead__scrim"></div>
+    <div class="wrap pagehead__inner">
+      <p class="eyebrow" style="color:var(--gold-2)">Simcha &amp; Events Hall</p>
+      <h1>Celebrate With Us</h1>
+      <p class="pagehead__lead">From weddings and b'nai mitzvah to anniversaries and every joyous
+        simcha in between, our hall is a warm and gracious place to gather. Let our community help
+        you mark life's sweetest moments.</p>
+      <div class="hstack mt-2">
+        <a class="btn btn--gold" href="#inquiry">Request a Date</a>
+        <a class="btn btn--light" href="#pricing">See Pricing</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="center">
+        <p class="eyebrow">Our Space</p>
+        <h2>A Look Inside the Hall</h2>
+        <p class="lead">A bright, flexible space with room to dance, dine, and celebrate — dressed
+          for your simcha, your way.</p>
+      </div>
+
+      {gallery.length > 0 ? (
+        <div class="grid grid-3 mt-2 gallery">
+          {gallery.map((g) => {
+            const src = imgSrc(g.image, 800, 600);
+            return (
+              <figure class="shot">
+                <div class="shot__media">
+                  {src ? (
+                    <img src={src} alt={g.title || "Beit Shalom events hall"} loading="lazy" />
+                  ) : (
+                    <div class="imgfallback">✡</div>
+                  )}
+                </div>
+                {(g.title || g.description) && (
+                  <figcaption class="shot__cap">
+                    {g.title && <strong>{g.title}</strong>}
+                    {g.description && <span>{g.description}</span>}
+                  </figcaption>
+                )}
+              </figure>
+            );
+          })}
+        </div>
+      ) : (
+        <p class="center lead mt-2">Photos of our hall are on the way. Call the office at
+          (518) 555-0170 to arrange a visit in the meantime.</p>
+      )}
+    </div>
+  </section>
+
+  <section class="section section--cream2" id="pricing">
+    <div class="wrap">
+      <div class="center">
+        <p class="eyebrow">Transparent Pricing</p>
+        <h2>What Will It Cost?</h2>
+        <p class="lead">Choose a package and toggle between our standard and member rates to see an
+          estimate. Members of Beit Shalom enjoy reduced pricing on every package — one of the many
+          benefits of belonging.</p>
+      </div>
+      <div class="mt-2 calc-wrap">
+        {packages.length > 0 ? (
+          <HallCalculator client:load packages={packages} />
+        ) : (
+          <div class="notice notice--info" style="max-width:60ch;margin:0 auto">
+            Our package pricing is being updated. Please contact the office at (518) 555-0170 or use
+            the form below and we'll send you a detailed quote.
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="center">
+        <p class="eyebrow">Availability</p>
+        <h2>Check Availability</h2>
+        <p class="lead">Every date is confirmed personally by our events coordinator — we don't take
+          automated bookings. Send us your preferred date and we'll check the calendar and get right
+          back to you.</p>
+      </div>
+
+      <div class="avail mt-2">
+        <div class="avail__cal">
+          <div class="cal">
+            <div class="cal__head">
+              <span class="cal__month">{monthLabel}</span>
+              <span class="cal__tag">Representative</span>
+            </div>
+            <div class="cal__grid cal__grid--names">
+              {weekdayNames.map((n) => <span class="cal__wd">{n}</span>)}
+            </div>
+            <div class="cal__grid">
+              {calCells.map((d) => (
+                <span class={`cal__day${d === null ? " cal__day--empty" : ""}${d === todayDate ? " cal__day--today" : ""}`}>
+                  {d ?? ""}
+                </span>
+              ))}
+            </div>
+          </div>
+          <p class="cal__note">This calendar is illustrative only and does not reflect live
+            availability. Request your date below and we'll confirm what's open.</p>
+        </div>
+
+        <aside class="avail__cta">
+          <h3 class="mb-0">Ready to reserve?</h3>
+          <p style="color:var(--muted)">Tell us the date you have in mind. Our coordinator will
+            confirm availability, walk you through the options, and send a detailed quote — with no
+            obligation.</p>
+          <ul class="avail__list">
+            <li>Personal confirmation, usually within one business day</li>
+            <li>Flexible setups for ceremonies, receptions, and kiddush luncheons</li>
+            <li>Member rates and clergy available for lifecycle simchas</li>
+          </ul>
+          <a class="btn btn--primary" href="#inquiry">Request a Date</a>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--cream2" id="inquiry">
+    <div class="wrap wrap--narrow">
+      <div class="center">
+        <p class="eyebrow">Get Started</p>
+        <h2>Request Your Date / Get a Quote</h2>
+        <p class="lead">Share a few details and our events coordinator will be in touch to confirm
+          availability and pricing for your celebration.</p>
+      </div>
+      <div class="formcard mt-2">
+        <FormEmbed
+          client:load
+          formId="59add13f-1061-4ddc-949e-d00027c7cb5c"
+          fields={inquiryFields}
+          submitLabel="Request Availability"
+          successMessage="Thank you! Our events coordinator will confirm your date and send a detailed quote."
+        />
+      </div>
+    </div>
+  </section>
+
+  <style>
+    .pagehead { position: relative; color: #fff; }
+    .pagehead__bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+    .pagehead__scrim { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(15,22,48,.9), rgba(15,22,48,.55)); }
+    .pagehead__inner { position: relative; padding: 84px 22px 74px; max-width: 720px; }
+    .pagehead h1 { color: #fff; }
+    .pagehead__lead { color: #e6e9f3; font-size: 1.12rem; }
+
+    .wrap--narrow { max-width: 720px; }
+
+    /* Gallery */
+    .gallery { align-items: stretch; }
+    .shot { margin: 0; background:#fff; border:1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; display:flex; flex-direction:column; }
+    .shot__media { aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--navy) 0%, var(--navy-soft) 100%); }
+    .shot__media img { width: 100%; height: 100%; object-fit: cover; display:block; }
+    .shot__cap { padding: 14px 16px; display:flex; flex-direction:column; gap:4px; }
+    .shot__cap strong { color: var(--navy); font-family: var(--serif); }
+    .shot__cap span { color: var(--muted); font-size: .9rem; }
+
+    /* Availability */
+    .avail { display:grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+    @media (max-width: 820px){ .avail{ grid-template-columns: 1fr; } }
+    .cal { background:#fff; border:1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 20px; }
+    .cal__head { display:flex; align-items:center; justify-content:space-between; margin-bottom: 14px; }
+    .cal__month { font-family: var(--serif); font-size: 1.2rem; color: var(--navy); font-weight: 700; }
+    .cal__tag { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); background:#f4e9d2; padding: 4px 10px; border-radius: 999px; }
+    .cal__grid { display:grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal__grid--names { margin-bottom: 6px; }
+    .cal__wd { text-align:center; font-size: .72rem; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+    .cal__day { aspect-ratio: 1 / 1; display:flex; align-items:center; justify-content:center; font-size: .86rem; color: var(--ink); border-radius: var(--radius-sm); background: var(--cream-2); }
+    .cal__day--empty { background: transparent; }
+    .cal__day--today { background: var(--navy); color:#fff; font-weight: 700; }
+    .cal__note { color: var(--muted); font-size: .82rem; margin-top: 12px; }
+
+    .avail__cta { background:#fff; border:1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 26px; }
+    .avail__cta h3 { font-family: var(--serif); color: var(--navy); }
+    .avail__list { list-style:none; margin: 4px 0 22px; padding: 0; }
+    .avail__list li { padding: 8px 0 8px 26px; position: relative; font-size: .94rem; border-bottom: 1px solid var(--line); }
+    .avail__list li::before { content:"✓"; position:absolute; left:0; color: var(--gold); font-weight:700; }
+
+    .formcard { background:#fff; border:1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 30px; }
+  </style>
+</Layout>

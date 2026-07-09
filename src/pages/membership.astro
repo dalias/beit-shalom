@@ -1,0 +1,123 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { IMAGES } from "../lib/images";
+import { plansV3 } from "@wix/pricing-plans";
+import { money } from "../lib/wix";
+import SubscribePlan from "../components/SubscribePlan.tsx";
+
+let plans: any[] = [];
+try {
+  const res = await plansV3.queryPlans().eq("visibility", "PUBLIC").find();
+  plans = res.items ?? [];
+} catch (e) {
+  plans = [];
+}
+
+function priceOf(plan: any) {
+  const amt = plan?.pricingVariants?.[0]?.pricingStrategies?.[0]?.flatRate?.amount;
+  return money(amt, "USD");
+}
+function cycleOf(plan: any) {
+  const c = plan?.pricingVariants?.[0]?.billingTerms?.billingCycle;
+  if (!c) return "";
+  const per = String(c.period || "").toLowerCase();
+  return per === "year" ? "/ year" : per === "month" ? "/ month" : "";
+}
+
+// sort so the recommended (primary) plan sits in the middle
+plans.sort((a, b) => (a.primary === b.primary ? 0 : a.primary ? -1 : 1));
+
+const benefits = [
+  { icon: "🎟️", t: "High Holiday Seating", d: "Reserved seats for you and your family for Rosh Hashanah and Yom Kippur — no separate ticket needed." },
+  { icon: "🎓", t: "Religious School Discounts", d: "Reduced tuition for member families in our religious school and youth programs." },
+  { icon: "🕯️", t: "Lifecycle Support", d: "Clergy for b'nai mitzvah, weddings, and life's sacred moments, at member rates." },
+  { icon: "🎉", t: "Discounted Hall Rental", d: "Member pricing on our simcha hall and reduced rates on ticketed events." },
+  { icon: "🗳️", t: "A Voice in Our Future", d: "Voting rights at congregational meetings and a seat at the table." },
+  { icon: "🤝", t: "A Community That Cares", d: "A caring network for meals, mi shebeirach, shiva, and simchas alike." },
+];
+---
+<Layout title="Membership · Beit Shalom" description="Join Congregation Beit Shalom. Individual, family, and senior membership tiers with High Holiday seating, school discounts, and more.">
+  <section class="pagehead">
+    <div class="pagehead__bg" style={`background-image:url('${IMAGES.membership}')`}></div>
+    <div class="pagehead__scrim"></div>
+    <div class="wrap pagehead__inner">
+      <p class="eyebrow" style="color:var(--gold-2)">Membership Portal</p>
+      <h1>Make Beit Shalom Your Spiritual Home</h1>
+      <p class="pagehead__lead">Membership sustains our congregation and opens the door to everything
+        we offer. Choose the tier that fits your household and join us for the year ahead.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="center"><p class="eyebrow">Why Join</p><h2>The Benefits of Membership</h2></div>
+      <div class="grid grid-3 mt-2">
+        {benefits.map((b) => (
+          <div class="benefit">
+            <span class="benefit__icon">{b.icon}</span>
+            <h3 class="mb-0">{b.t}</h3>
+            <p class="mb-0" style="color:var(--muted);font-size:.94rem">{b.d}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--cream2" id="plans">
+    <div class="wrap">
+      <div class="center"><p class="eyebrow">Yearly Dues</p><h2>Choose Your Membership</h2>
+        <p class="lead">Select a tier and pay your annual dues securely online. You'll be asked to
+          log in or create an account first.</p></div>
+
+      {plans.length > 0 ? (
+        <div class="grid grid-3 mt-2 plans">
+          {plans.map((plan) => (
+            <div class={`plan ${plan.primary ? "plan--featured" : ""}`}>
+              {plan.primary && <div class="plan__ribbon">Most Popular</div>}
+              <h3>{plan.name}</h3>
+              <p class="plan__desc">{plan.description}</p>
+              <div class="plan__price"><span class="price">{priceOf(plan)}</span> <small>{cycleOf(plan)}</small></div>
+              <ul class="plan__perks">
+                {(plan.perks ?? []).map((perk: any) => (
+                  <li>{perk.description}</li>
+                ))}
+              </ul>
+              <SubscribePlan client:load planId={plan._id} planName={plan.name} recommended={!!plan.primary} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p class="center lead mt-2">Membership plans will be available here shortly. Please call the office at (518) 555-0170.</p>
+      )}
+
+      <p class="center mt-2" style="color:var(--muted);font-size:.9rem;max-width:60ch;margin-left:auto;margin-right:auto">
+        Financial circumstances should never be a barrier to membership. If dues are a hardship,
+        please contact our office confidentially — arrangements can always be made.
+      </p>
+    </div>
+  </section>
+
+  <style>
+    .pagehead { position: relative; color: #fff; }
+    .pagehead__bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+    .pagehead__scrim { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(15,22,48,.9), rgba(15,22,48,.55)); }
+    .pagehead__inner { position: relative; padding: 84px 22px 74px; max-width: 720px; }
+    .pagehead h1 { color: #fff; }
+    .pagehead__lead { color: #e6e9f3; font-size: 1.12rem; }
+
+    .benefit { background:#fff; border:1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow-sm); }
+    .benefit__icon { font-size: 1.8rem; display:block; margin-bottom: 10px; }
+
+    .plans { align-items: stretch; }
+    .plan { background:#fff; border:1px solid var(--line); border-radius: var(--radius); padding: 30px 26px; box-shadow: var(--shadow-sm); display:flex; flex-direction:column; position: relative; }
+    .plan--featured { border:2px solid var(--gold); box-shadow: var(--shadow); }
+    .plan__ribbon { position:absolute; top:-13px; left:50%; transform:translateX(-50%); background: var(--gold); color:#fff; font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:5px 14px; border-radius:999px; }
+    .plan__desc { color: var(--muted); font-size:.92rem; min-height: 42px; }
+    .plan__price { margin: 8px 0 16px; }
+    .plan__price .price { font-size: 2.4rem; }
+    .plan__price small { color: var(--muted); font-size:.95rem; }
+    .plan__perks { list-style:none; margin:0 0 22px; padding:0; flex:1; }
+    .plan__perks li { padding:8px 0 8px 26px; position:relative; font-size:.94rem; border-bottom:1px solid var(--line); }
+    .plan__perks li::before { content:"✓"; position:absolute; left:0; color: var(--gold); font-weight:700; }
+  </style>
+</Layout>

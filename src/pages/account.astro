@@ -1,0 +1,131 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { members } from "@wix/members";
+import { orders } from "@wix/pricing-plans";
+
+let me: any = null;
+try {
+  const r = await members.getCurrentMember({ fieldsets: ["FULL"] });
+  me = r?.member ?? null;
+} catch {
+  me = null;
+}
+if (!me) return Astro.redirect("/api/auth/login?returnUrl=/account");
+
+let myOrders: any[] = [];
+try {
+  const res = await orders.memberListOrders();
+  myOrders = res?.orders ?? [];
+} catch {
+  myOrders = [];
+}
+
+const displayName = me.profile?.nickname ?? me.loginEmail;
+
+function fmtDate(d: any) {
+  if (!d) return "";
+  try {
+    return new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  } catch {
+    return "";
+  }
+}
+
+function statusOf(o: any) {
+  const s = String(o?.status || "").toUpperCase();
+  if (s === "ACTIVE") return { cls: "pill--ok", label: "Active" };
+  if (s === "DRAFT" || s === "PENDING")
+    return { cls: "pill--gold", label: "Payment pending" };
+  return { cls: "pill--muted", label: s ? s.charAt(0) + s.slice(1).toLowerCase() : "—" };
+}
+
+const quickLinks = [
+  { href: "/events", icon: "📅", t: "Events", d: "See what's coming up and register." },
+  { href: "/high-holidays", icon: "🍎", t: "High Holidays", d: "Services, seating, and schedules." },
+  { href: "/lifecycle", icon: "🕯️", t: "Lifecycle", d: "B'nai mitzvah, weddings, and more." },
+  { href: "/give", icon: "💝", t: "Give", d: "Support the congregation." },
+];
+---
+<Layout title="My Account · Beit Shalom" description="Your Beit Shalom member account — membership status, quick links, and account settings.">
+  <section class="section">
+    <div class="wrap">
+      <p class="eyebrow">Member Portal</p>
+      <h1 class="mb-0">Welcome, {displayName}</h1>
+      <p class="lead" style="margin-top:8px">We're so glad you're part of the Beit Shalom community.</p>
+
+      <div class="grid grid-2 mt-2" style="align-items:start">
+        <div class="card">
+          <div class="card__body">
+            <h2 class="mb-0" style="font-size:1.3rem">My Membership</h2>
+            {myOrders.length > 0 ? (
+              <ul class="ord">
+                {myOrders.map((o) => {
+                  const st = statusOf(o);
+                  return (
+                    <li class="ord__item">
+                      <div class="hstack" style="justify-content:space-between;align-items:center">
+                        <strong>{o.planName || "Membership"}</strong>
+                        <span class={`pill ${st.cls}`}>{st.label}</span>
+                      </div>
+                      {(o.startDate || o.endDate) && (
+                        <p class="ord__dates mb-0">
+                          {fmtDate(o.startDate)}{o.endDate ? ` — ${fmtDate(o.endDate)}` : ""}
+                        </p>
+                      )}
+                      {String(o.status || "").toUpperCase() === "DRAFT" && (
+                        <p class="ord__note mb-0">Payment pending — contact the office to complete your dues.</p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div class="mt-1">
+                <p style="color:var(--muted)">You don't have an active membership yet.</p>
+                <a href="/membership" class="btn btn--gold">View Membership Plans</a>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__body">
+            <h2 class="mb-0" style="font-size:1.3rem">Quick Links</h2>
+            <div class="grid grid-2 mt-1 qlinks">
+              {quickLinks.map((l) => (
+                <a href={l.href} class="qlink">
+                  <span class="qlink__icon">{l.icon}</span>
+                  <strong>{l.t}</strong>
+                  <span class="qlink__d">{l.d}</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-2">
+        <form method="POST" action="/api/auth/logout">
+          <button class="btn btn--ghost">Log out</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <style>
+    .ord { list-style:none; margin:14px 0 0; padding:0; }
+    .ord__item { padding:14px 0; border-bottom:1px solid var(--line); }
+    .ord__item:last-child { border-bottom:none; }
+    .ord__dates { color:var(--muted); font-size:.88rem; margin-top:6px; }
+    .ord__note { color:var(--muted); font-size:.85rem; margin-top:6px; }
+    .pill { font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:4px 12px; border-radius:999px; white-space:nowrap; }
+    .pill--ok { background:rgba(38,148,90,.14); color:var(--ok); }
+    .pill--gold { background:rgba(191,149,63,.16); color:var(--gold); }
+    .pill--muted { background:var(--cream-2); color:var(--muted); }
+    .qlinks { gap:14px; }
+    .qlink { display:flex; flex-direction:column; gap:4px; padding:16px; border:1px solid var(--line); border-radius:var(--radius); text-decoration:none; color:var(--ink); transition:border-color .15s, box-shadow .15s; }
+    .qlink:hover { border-color:var(--gold); box-shadow:var(--shadow-sm); }
+    .qlink__icon { font-size:1.5rem; }
+    .qlink__d { color:var(--muted); font-size:.85rem; }
+  </style>
+</Layout>
